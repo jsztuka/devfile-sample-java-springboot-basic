@@ -271,20 +271,40 @@ spec:
         operator: in
         values:
         - "false"
-    - name: clair-scan
+    - name: roxctl-scan
       params:
       - name: image-digest
-        value: $(tasks.build-image-index.results.IMAGE_DIGEST)
+        value: sha256:2f9960d60c0e4aa0c2fba42b147736fab5bd11644577cff60ec4255a392be252
       - name: image-url
-        value: $(tasks.build-image-index.results.IMAGE_URL)
+        value: quay.io/konflux-ci/konflux-test:v1.5.10
       runAfter:
       - build-image-index
       taskRef:
         params:
         - name: name
-          value: clair-scan-min
+          value: roxctl-scan
         - name: bundle
-          value: quay.io/konflux-ci/tekton-catalog/task-clair-scan-min:0.3@sha256:72f3ee3413079c485b2ee73214d7914e03a89b5a12bdcb1440445aa1f8103ff5
+          value: quay.io/konflux-ci/tekton-catalog/task-roxctl-scan:0.2@sha256:78e49dd18ed8e438d28cbd27e7d93f98b3dab35dd77df7930810b747c6033d6e
+        - name: kind
+          value: task
+        resolver: bundles
+      when:
+      - input: $(params.skip-checks)
+        operator: in
+        values:
+        - "false"
+    - name: fixed-rhsa-check
+      runAfter:
+      - roxctl-scan
+      params:
+        - name: rhsas-found
+          value: "$(tasks.roxctl-scan.results.ACS_RHSAS)"
+      taskRef:
+        params:
+        - name: name
+          value: fixed-rhsa-check
+        - name: bundle
+          value: quay.io/konflux-ci/tekton-catalog/task-fixed-rhsa-check:0.1@sha256:aa8b27c3e9c324efa5473f6f302d0589a596d48ce7a1df4be3378a881e8d9ac0
         - name: kind
           value: task
         resolver: bundles
